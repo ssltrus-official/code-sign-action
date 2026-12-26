@@ -4,31 +4,55 @@ on:
   push:
     tags:
       - "v*.*.*"
+  pull_request:
+    branches: [master]
+    types: [closed]
 
 permissions:
   contents: write
 
-concurrency:
-  group: release
-  cancel-in-progress: false
-
 jobs:
   release:
+    if: >-
+      github.event_name == 'push' ||
+      (github.event.pull_request.merged &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       startsWith(github.head_ref, 'automation/update-cli-'))
+    concurrency:
+      group: release
+      cancel-in-progress: false
     runs-on: ubuntu-latest
 
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
         with:
+          ref: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
           fetch-depth: 0
 
-      - name: Validate release tag
+      - name: Resolve release tag
         shell: bash
         run: |
-          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "Invalid release tag: $GITHUB_REF_NAME" >&2
+          tag="$GITHUB_REF_NAME"
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            tag=$(jq -er '.version' cli.json)
+            changed=$(git diff --name-only HEAD^1 HEAD)
+            if [[ "$changed" != cli.json || "$GITHUB_HEAD_REF" != "automation/update-cli-$tag" ]]; then
+              echo "Expected a CLI-only update matching the automation branch." >&2
+              exit 1
+            fi
+          fi
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid release tag: $tag" >&2
             exit 1
           fi
+          commit=$(git rev-parse HEAD)
+          if git show-ref --verify --quiet "refs/tags/$tag" && [[ "$(git rev-parse "refs/tags/$tag^{commit}")" != "$commit" ]]; then
+            echo "Tag $tag already points to another commit." >&2
+            exit 1
+          fi
+          echo "ACTION_TAG=$tag" >> "$GITHUB_ENV"
+          echo "RELEASE_COMMIT=$commit" >> "$GITHUB_ENV"
 
       - name: Validate action
         run: |
@@ -48,7 +72,11 @@ jobs:
           CLI_VERSION: ${{ steps.cli.outputs.version }}
         shell: bash
         run: |
-          if gh release view "$CLI_RELEASE" >/dev/null 2>&1; then
+          if draft=$(gh release view "$CLI_RELEASE" --json isDraft --jq .isDraft 2>/dev/null); then
+            if [[ "$draft" != false ]]; then
+              echo "CLI release $CLI_RELEASE is still a draft." >&2
+              exit 1
+            fi
             mkdir published
             gh release download "$CLI_RELEASE" --dir published
             for asset in dist/*; do
@@ -60,32 +88,55 @@ jobs:
             done
           else
             gh release create "$CLI_RELEASE" dist/* \
-              --target "$GITHUB_SHA" \
+              --target "$RELEASE_COMMIT" \
               --title "sslTrus CLI $CLI_VERSION" \
               --notes "CLI binaries used by the sslTrus Code Sign Action."
+          fi
+
+      - name: Tag merged CLI update
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          if ! git show-ref --verify --quiet "refs/tags/$ACTION_TAG"; then
+            git tag "$ACTION_TAG" "$RELEASE_COMMIT"
+            git push origin "refs/tags/$ACTION_TAG"
           fi
 
       - name: Publish action release
         env:
           GH_TOKEN: ${{ github.token }}
+        shell: bash
         run: |
-          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release create "$GITHUB_REF_NAME" \
+          if draft=$(gh release view "$ACTION_TAG" --json isDraft --jq .isDraft 2>/dev/null); then
+            if [[ "$draft" != false ]]; then
+              echo "Action release $ACTION_TAG is still a draft." >&2
+              exit 1
+            fi
+          else
+            gh release create "$ACTION_TAG" \
               --verify-tag \
-              --title "$GITHUB_REF_NAME" \
+              --title "$ACTION_TAG" \
               --generate-notes
           fi
 
       - name: Update major and minor tags
         shell: bash
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          version="${ACTION_TAG#v}"
           major="${version%%.*}"
           remainder="${version#*.}"
           minor="${remainder%%.*}"
           major_tag="v${major}"
           minor_tag="v${major}.${minor}"
 
-          git tag --force "$major_tag" "$GITHUB_SHA"
-          git tag --force "$minor_tag" "$GITHUB_SHA"
-          git push --atomic --force origin "refs/tags/$major_tag" "refs/tags/$minor_tag"
+          refs=()
+          for alias in "$major_tag" "$minor_tag"; do
+            latest=$(git tag --list "$alias.*" --sort=-version:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sed -n '1p')
+            if [[ "$latest" == "$ACTION_TAG" ]]; then
+              git tag --force "$alias" "$RELEASE_COMMIT"
+              refs+=("refs/tags/$alias")
+            fi
+          done
+          if (( ${#refs[@]} )); then
+            git push --atomic --force origin "${refs[@]}"
+          fi

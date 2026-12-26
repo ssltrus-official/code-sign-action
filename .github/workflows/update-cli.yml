@@ -42,7 +42,13 @@ jobs:
 
           python3 .github/script/update_cli.py "$CLI_VERSION"
           if git diff --quiet -- cli.json; then
-            echo "cli.json already matches CLI $CLI_VERSION."
+            for tag in "cli-$CLI_VERSION" "$CLI_VERSION"; do
+              if ! draft=$(gh release view "$tag" --json isDraft --jq .isDraft) || [[ "$draft" != false ]]; then
+                echo "Cannot confirm publication of $tag. Check the Release workflow and rerun it if it failed." >&2
+                exit 1
+              fi
+            done
+            echo "cli.json matches $CLI_VERSION and both releases are published."
             exit 0
           fi
 
@@ -72,4 +78,4 @@ jobs:
           fi
 
           gh pr create --head "$branch" --base "$BASE_BRANCH" --title "$title" \
-            --body "Update the pinned CLI manifest to $CLI_VERSION. After merging, use the existing version tag workflow to publish the release."
+            --body "Update the pinned CLI manifest to $CLI_VERSION. Merging this PR will publish the CLI assets, tag the merge commit and publish the Action release."
