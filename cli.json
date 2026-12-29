@@ -1,36 +1,36 @@
 {
-  "version": "v1.7.4",
-  "release": "cli-v1.7.4",
+  "version": "v1.8.1",
+  "release": "cli-v1.8.1",
   "platforms": {
     "darwin/amd64": {
-      "asset": "signtool-darwin-amd64-v1.7.4.zip",
-      "source": "https://pccs.ssltrus.cn/oss-code-sign-client/15118/cli/signtool-darwin-amd64-v1.7.4.zip",
-      "size": 8703798,
-      "sha256": "d4ee34a382c5f84570a98e182d80c774c972759d205199052223ddfb7c3450c6"
+      "asset": "signtool-darwin-amd64-v1.8.1.zip",
+      "source": "https://pccs.ssltrus.cn/oss-code-sign-client/15281/cli/signtool-darwin-amd64-v1.8.1.zip",
+      "size": 8705907,
+      "sha256": "f995e9483e3ddaa50d75bee7973c5131e1af2ce1b605fc17411d2bcbc97184b7"
     },
     "darwin/arm64": {
-      "asset": "signtool-darwin-arm64-v1.7.4.zip",
-      "source": "https://pccs.ssltrus.cn/oss-code-sign-client/15118/cli/signtool-darwin-arm64-v1.7.4.zip",
-      "size": 8472884,
-      "sha256": "e3fb6c0b3c25d5ebe343bada9ebfc2049a9160473e0035a1b04ad8178f51c145"
+      "asset": "signtool-darwin-arm64-v1.8.1.zip",
+      "source": "https://pccs.ssltrus.cn/oss-code-sign-client/15281/cli/signtool-darwin-arm64-v1.8.1.zip",
+      "size": 8473635,
+      "sha256": "8728c4c65fff6d57e633c9ea6cf20c7a4ead85343ae4658e9025d2a2473a9bc2"
     },
     "linux/amd64": {
-      "asset": "signtool-linux-amd64-v1.7.4.zip",
-      "source": "https://pccs.ssltrus.cn/oss-code-sign-client/15118/cli/signtool-linux-amd64-v1.7.4.zip",
-      "size": 8462037,
-      "sha256": "48dd56571a9a66ca25494a5b705a28ec518b6b20f1feb99dded8b26c0154cba5"
+      "asset": "signtool-linux-amd64-v1.8.1.zip",
+      "source": "https://pccs.ssltrus.cn/oss-code-sign-client/15281/cli/signtool-linux-amd64-v1.8.1.zip",
+      "size": 8468969,
+      "sha256": "7feb85846be6d1449d2cde39681ea656969620f8dd8f954cbf4b4ca2a146f4bd"
     },
     "linux/arm64": {
-      "asset": "signtool-linux-arm64-v1.7.4.zip",
-      "source": "https://pccs.ssltrus.cn/oss-code-sign-client/15118/cli/signtool-linux-arm64-v1.7.4.zip",
-      "size": 8160228,
-      "sha256": "0ff282296745f5f6e0ad133273c834d5ca395b019f0b1c852c32756377f2aef3"
+      "asset": "signtool-linux-arm64-v1.8.1.zip",
+      "source": "https://pccs.ssltrus.cn/oss-code-sign-client/15281/cli/signtool-linux-arm64-v1.8.1.zip",
+      "size": 8169759,
+      "sha256": "c7d29020a6c17139cb7bafa9f5d0266ba64d72bea14d967e376408167714a5f6"
     },
     "windows/amd64": {
-      "asset": "signtool-windows-amd64-v1.7.4.zip",
-      "source": "https://pccs.ssltrus.cn/oss-code-sign-client/15118/cli/signtool-windows-amd64-v1.7.4.zip",
-      "size": 9873063,
-      "sha256": "272285acfeabadf614429f3061a057f0c51bfe15dd10b98eede82e5453bb014d"
+      "asset": "signtool-windows-amd64-v1.8.1.zip",
+      "source": "https://pccs.ssltrus.cn/oss-code-sign-client/15281/cli/signtool-windows-amd64-v1.8.1.zip",
+      "size": 9908546,
+      "sha256": "7f42f6b2dbc029b24bb10f5f4142d8d39ea99d2c1a7697e0d55c3c0a07250645"
     }
   }
 }
